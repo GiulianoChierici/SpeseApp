@@ -1,6 +1,6 @@
 // Salva l'app sul telefono per usarla anche senza connessione.
 // Se cambi uno dei file HTML, aumenta il numero di versione qui sotto.
-const VERSION = 'spese-v3';
+const VERSION = 'spese-v4';
 const FILES = ['./', 'index.html', 'spese.html', 'lista.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 
 self.addEventListener('install', e => {

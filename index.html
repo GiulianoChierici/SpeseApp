@@ -64,6 +64,7 @@ addEventListener('message',e=>{
 names.forEach(n=>document.getElementById('b-'+n).addEventListener('click',()=>{location.hash=n==='spese'?'spese':'lista'}));
 addEventListener('hashchange',show);
 show();
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 if('serviceWorker' in navigator)addEventListener('load',()=>{try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}});
 </script>
 </body>

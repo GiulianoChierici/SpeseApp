@@ -9,7 +9,7 @@
 :root{--bg:#F4F1EA;--surface:#FFFFFF;--text:#1C2420;--muted:#6B746F;--line:#E3DFD4;--accent:#1F7A63;--accent-ink:#FFFFFF;--danger:#B3412F;--pos:#1F7A63;--display:Georgia,'Times New Roman',serif;--body:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121715;--surface:#1B221F;--text:#ECEFEA;--muted:#9AA39D;--line:#2B3430;--accent:#3FC59E;--accent-ink:#0B1F18;--danger:#F08A77;--pos:#3FC59E;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#121715;--surface:#1B221F;--text:#ECEFEA;--muted:#9AA39D;--line:#2B3430;--accent:#3FC59E;--accent-ink:#0B1F18;--danger:#F08A77;--pos:#3FC59E;color-scheme:dark}
-*{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:16px;line-height:1.4;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0}body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:16px;line-height:1.4;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -35,8 +35,14 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tile b{display:block;font-size:15px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .pos{color:var(--pos)}.neg{color:var(--danger)}
 .wide{width:100%;min-height:46px;border:1px solid var(--accent);background:none;color:var(--accent);border-radius:12px;font-weight:700}
+.bk{display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--accent);border-radius:14px;padding:12px 14px}
+.bk span{font-weight:600}
+.bkb{display:flex;gap:8px}
+.bkb button{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:none;font-weight:600}
+.bkb #bksave{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 </style>
 <header class="top"><h1>Le mie spese</h1><button type="button" class="ghost" id="bkopen">Backup</button></header>
+<div class="bk" id="bkbanner" hidden role="status"><span id="bktext"></span><div class="bkb"><button type="button" id="bksave">Salva file</button><button type="button" id="bklater">Dopo</button></div></div>
 <div class="tabs" role="group" aria-label="Periodo">
 <button type="button" data-p="week" aria-pressed="false">Settimana</button>
 <button type="button" data-p="month" aria-pressed="true">Mese</button>
@@ -174,6 +180,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 <button type="button" class="save" id="bcopy">Copia</button>
 <button type="button" class="save" id="bimport">Importa</button>
 </div>
+<div class="two" style="margin-top:8px">
+<button type="button" class="save" id="bfile">Salva file</button>
+<button type="button" class="save" id="bload">Da file…</button>
+</div>
+<input type="file" id="bpick" accept=".json,application/json" hidden>
 <p class="note" style="margin-top:10px">Per ripristinare, incolla qui sopra un backup e tocca Importa. I movimenti già presenti restano.</p>
 </section>
 <div class="toast" id="toast" hidden><span id="toastmsg"></span><button type="button" id="undo">Annulla</button></div>
@@ -290,6 +301,7 @@ function render(){
   row.append(d,mid,am,del);list.appendChild(row);
  });
  renderCmp(r,ins,outs,tIn,tOut);
+ paintBanner();
  snap();
 }
 
@@ -384,12 +396,43 @@ $('bcopy').addEventListener('click',async()=>{
 });
 $('bimport').addEventListener('click',()=>{
  let a;try{a=JSON.parse($('bk').value)}catch(e){$('berr').textContent='Il testo incollato non è un backup valido.';return}
+ if(a&&!Array.isArray(a)&&Array.isArray(a.items))a=a.items;
  if(!Array.isArray(a)){$('berr').textContent='Il testo incollato non è un backup valido.';return}
  const have=new Set(items.map(x=>x.id));let n=0;
  a.filter(valid).forEach(x=>{if(!have.has(x.id)){items.push({id:x.id,amount:x.amount,cat:x.cat,date:x.date,note:typeof x.note==='string'?x.note.slice(0,60):'',ts:+x.ts||0});have.add(x.id);n++}});
  saveLocal();render();
  $('berr').textContent=n?('Importati '+n+' movimenti.'):'Nessun movimento nuovo da importare.';
  $('bk').value=JSON.stringify(items);
+});
+
+/* Backup su file: un tocco a inizio mese, il file va nella cartella Download */
+const LB='spese.lastbackup';
+const monthKey=()=>iso(new Date()).slice(0,7);
+function lastBackup(){try{return localStorage.getItem(LB)||''}catch(e){return''}}
+let bannerOff=false;
+function paintBanner(){
+ const last=lastBackup();
+ const need=!bannerOff&&last!==monthKey()&&(last?items.length>0:items.length>=3);
+ $('bkbanner').hidden=!need;
+ if(need)$('bktext').textContent=last?'È un nuovo mese: salva il backup delle tue spese.':'Non hai ancora salvato un backup delle tue spese.';
+}
+function backupFile(){
+ const d=new Date();
+ const blob=new Blob([JSON.stringify({app:'spese',version:1,exported:d.toISOString(),items})],{type:'application/json'});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');a.href=url;a.download='spese-backup-'+iso(d)+'.json';
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),4000);
+ try{localStorage.setItem(LB,monthKey())}catch(e){}
+ paintBanner();
+}
+$('bksave').addEventListener('click',()=>{backupFile();lastDel=null;toast('Backup salvato nella cartella Download')});
+$('bklater').addEventListener('click',()=>{bannerOff=true;paintBanner()});
+$('bfile').addEventListener('click',()=>{backupFile();$('berr').textContent='Backup salvato nella cartella Download.'});
+$('bload').addEventListener('click',()=>$('bpick').click());
+$('bpick').addEventListener('change',()=>{
+ const f=$('bpick').files[0];if(!f)return;
+ const r=new FileReader();r.onload=()=>{$('bk').value=String(r.result);$('bimport').click()};r.readAsText(f);$('bpick').value='';
 });
 
 /* Riceve dalla Lista la spesa completata */
