@@ -1,7 +1,7 @@
 // Salva l'app sul telefono per usarla anche senza connessione.
-// Se cambi index.html, aumenta il numero di versione qui sotto.
-const VERSION = 'spese-v1';
-const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
+// Se cambi uno dei file HTML, aumenta il numero di versione qui sotto.
+const VERSION = 'spese-v3';
+const FILES = ['./', 'index.html', 'spese.html', 'lista.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

@@ -1,7 +1,7 @@
 {
-  "name": "Le mie spese",
+  "name": "Spese e lista della spesa",
   "short_name": "Spese",
-  "description": "Entrate e spese personali, tutto salvato sul tuo telefono.",
+  "description": "Entrate e spese personali, lista della spesa. Tutto salvato sul tuo telefono.",
   "lang": "it",
   "start_url": "./",
   "scope": "./",
